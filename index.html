@@ -469,6 +469,7 @@ const SECTIONS=[
  {id:"pfe",label:"Power Feeding Equipment",group:"NOC",color:"#7C3AED",icon:"bolt"},
  {id:"ups",label:"Huawei UPS",group:"NOC",color:"#CA8A04",icon:"batt"},
  {id:"rectifier",label:"Rectifier",group:"NOC",color:"#65A30D",icon:"plug"},
+ {id:"atsmdb",label:"ATS MDB",group:"NOC",color:"#0D9488",icon:"sw"},
  {id:"ciena",label:"Ciena Site Manager ports",group:"NOC",color:"#C026D3",icon:"grid"},
  {id:"routers",label:"Cisco routers",group:"NOC",color:"#2563EB",icon:"router"},
  {id:"firewall",label:"Firewall",group:"NOC",color:"#F97316",icon:"shield"},
@@ -497,12 +498,12 @@ const SECTIONS=[
  {id:"store",label:"Office block store",group:"Shared",color:"#B45309",icon:"box"},
  {id:"leave",label:"Annual leave",group:"Shared",color:"#2563EB",icon:"cal"}
 ];
-const PE="Power and Environment",NOC_SUBS=[PE,"Ethernet"],NOC_SUB_OF={climate:PE,pfe:PE,ups:PE,rectifier:PE,traffic:"Ethernet",ciena:"Ethernet",routers:"Ethernet",firewall:"Ethernet",planet:"Ethernet",cswitch:"Ethernet",devices:"Ethernet",ips:"Ethernet",asn:"Ethernet",prefixes:"Ethernet",routerips:"Ethernet",incidents:"Ethernet",alarms:"Ethernet",manholes:"Ethernet"},SUB_ICON={[PE]:"bolt",Ethernet:"router"},SUB_COLOR={[PE]:"#F59E0B",Ethernet:"#3B82F6"},subId=n=>"sub-"+n.replace(/\W+/g,"-");
+const PE="Power and Environment",NOC_SUBS=[PE,"Ethernet"],NOC_SUB_OF={climate:PE,pfe:PE,ups:PE,rectifier:PE,atsmdb:PE,traffic:"Ethernet",ciena:"Ethernet",routers:"Ethernet",firewall:"Ethernet",planet:"Ethernet",cswitch:"Ethernet",devices:"Ethernet",ips:"Ethernet",asn:"Ethernet",prefixes:"Ethernet",routerips:"Ethernet",incidents:"Ethernet",alarms:"Ethernet",manholes:"Ethernet"},SUB_ICON={[PE]:"bolt",Ethernet:"router"},SUB_COLOR={[PE]:"#F59E0B",Ethernet:"#3B82F6"},subId=n=>"sub-"+n.replace(/\W+/g,"-");
 SECTIONS.forEach(s=>{if(s.group==="NOC"&&NOC_SUB_OF[s.id])s.sub=NOC_SUB_OF[s.id]});
 const SEC=Object.fromEntries(SECTIONS.map(s=>[s.id,s]));
 
 /* ---------- store ---------- */
-const COLS=["staff","tasks","circuits","traffic","alarms","pfe","env","ups","rectifier","cienaPorts","devicePorts","vlans","devices","ips","asns","prefixes","routerIps","incidents","cameras","activities",
+const COLS=["staff","tasks","circuits","traffic","alarms","pfe","env","ups","rectifier","atsmdb","cienaPorts","devicePorts","vlans","devices","ips","asns","prefixes","routerIps","incidents","cameras","activities",
  "problems","replacements","manholes","painting","inventory","genSpares","fuel","genLoad","roster","filterChanges","filterOrders","uniforms","clearances","gateLog","secReports","leave","leavePlan"];
 const data={};COLS.forEach(c=>data[c]=[]);
 let db=null,downloads=null;const LS="cls-ops-hub-v1";
@@ -572,7 +573,7 @@ const circuits=()=>[...data.circuits].sort((a,b)=>(a.order||99)-(b.order||99));
 const SHIFT=["Day","Night"];
 const byDateDesc=k=>(a,b)=>String(b[k]||"").localeCompare(String(a[k]||""))||String(a.shift||"").localeCompare(String(b.shift||""));
 const todayIso=()=>iso(today());
-const SYS=["Generator 1","Generator 2","Generator 3","Fuel system","Generator hall","Ciena","Cisco router","Firewall","Planet switch","Cisco switch","PFE","UPS","Rectifier","Cooling / NetCol","CCTV / NVR","Security / access","Power","Fiber","Building","Other"];
+const SYS=["Generator 1","Generator 2","Generator 3","Fuel system","Generator hall","Ciena","Cisco router","Firewall","Planet switch","Cisco switch","PFE","UPS","Rectifier","ATS MDB","Cooling / NetCol","CCTV / NVR","Security / access","Power","Fiber","Building","Other"];
 const readingBase=[{k:"date",label:"Date",type:"date",req:1,def:todayIso},{k:"shift",label:"Shift",type:"select",options:SHIFT,req:1,def:()=>new Date().getHours()>=18||new Date().getHours()<6?"Night":"Day"}];
 const readingTail=[{k:"status",label:"Status",type:"select",options:["Normal","Warning","Alarm"],def:"Normal"},{k:"recordedBy",label:"Recorded by",type:"select",options:staffNames},{k:"notes",label:"Notes",type:"textarea",full:1}];
 const dcol={k:"date",label:"Date",f:r=>`<b>${fd(r.date)}</b>`},scol={k:"shift",label:"Shift",f:r=>pill(r.shift,r.shift==="Night"?"info":"warn")},stcol={k:"status",label:"Status",f:r=>sp(r.status)};
@@ -631,6 +632,12 @@ const SCHEMAS={
   get cols(){const tri=k=>r=>[1,2,3].map(i=>r[k+i]==null||r[k+i]===""?"–":esc(r[k+i])).join(" / ");
    return [dcol,scol,{k:"unit",label:"Rectifier",f:r=>r.unit?pill(r.unit,r.unit==="Rectifier B1"?"info":"ok"):"—"},{k:"a1",label:"AC amper",sub:"L1 / L2 / L3",f:tri("a")},{k:"v1",label:"AC voltage",sub:"L1 / L2 / L3",f:r=>r.v1==null&&r.acV!=null?esc(r.acV):tri("v")(r)},{k:"h1",label:"Hertz",sub:"L1 / L2 / L3",f:tri("h")},
     {k:"dcV",label:"DC volts"},{k:"loadA",label:"Loads (A)"},{k:"battA",label:"Battery (A)"},{k:"battT",label:"Battery °C"},stcol,{k:"recordedBy",label:"Signed by"}]},
+  sort:(a,b)=>String(b.date||"").localeCompare(String(a.date||""))||String(a.shift||"").localeCompare(String(b.shift||""))||String(a.unit||"").localeCompare(String(b.unit||""))},
+ atsmdb:{title:"ATS MDB reading",formCols:3,get fields(){const f=[...readingBase.map(x=>({...x,span:1})),{k:"unit",label:"ATS controller",type:"select",options:ATS_UNITS,req:1,def:"ATS MDB A"}];
+   [1,2,3].forEach(i=>f.push({type:"heading",label:"L"+i,sub:1},{k:"a"+i,label:"Amper (A)",vlabel:"L"+i+" amper",type:"number",min:0,max:2000},{k:"v"+i,label:"Voltage (V), normal 380 to 415",vlabel:"L"+i+" voltage",type:"number",min:0,max:600,span:2}));
+   f.push({type:"heading",label:"Frequency"},{k:"hz",label:"Frequency (Hz)",type:"number",min:40,max:70},{type:"heading",label:"Sign off"},{k:"status",label:"Status",type:"select",options:["Normal","Warning","Alarm"],def:"Normal"},{k:"recordedBy",label:"Sign by your name",type:"select",options:staffNames,span:2},{k:"notes",label:"Notes",type:"textarea",full:1});return f},
+  get cols(){const tri=k=>r=>[1,2,3].map(i=>r[k+i]==null||r[k+i]===""?"–":esc(r[k+i])).join(" / ");
+   return [dcol,scol,{k:"unit",label:"ATS controller",f:r=>r.unit?pill(r.unit,r.unit==="ATS MDB B"?"info":"ok"):"—"},{k:"a1",label:"Amper",sub:"L1 / L2 / L3",f:tri("a")},{k:"v1",label:"Voltage",sub:"L1 / L2 / L3",f:tri("v")},{k:"hz",label:"Frequency (Hz)"},stcol,{k:"recordedBy",label:"Signed by"}]},
   sort:(a,b)=>String(b.date||"").localeCompare(String(a.date||""))||String(a.shift||"").localeCompare(String(b.shift||""))||String(a.unit||"").localeCompare(String(b.unit||""))},
  cienaPorts:{title:"Ciena port",fields:[{k:"slot",label:"Slot",type:"select",options:["6","13"],req:1,hint:"Shelf 6. Slot 6 = Djibouti, slot 13 = Mombasa"},{k:"port",label:"Port (29 to 44)",type:"number",req:1},{k:"status",label:"Status",type:"select",options:["Active","Not active","Unconfirmed"],def:"Active"},{k:"speed",label:"Rate",type:"select",options:["10G","100G","1G",""],def:"10G"},{k:"circuit",label:"Circuit / customer",full:1},{k:"notes",label:"Notes",type:"textarea",full:1}],
   cols:[{k:"aid",label:"Shelf-Slot-Port",f:r=>`<b class="mono">6-${esc(r.slot)}-${esc(r.port)}</b>`},{k:"link",label:"Link",f:r=>r.slot=="13"?"Mombasa":"Djibouti"},stcol,{k:"speed",label:"Rate"},{k:"circuit",label:"Circuit / customer"},{k:"notes",label:"Notes",f:r=>`<div class="clip">${esc(r.notes)}</div>`}],
@@ -909,7 +916,7 @@ const tileBtn=s=>`<button class="tile" style="--c:${s.color}" data-goto="${s.id}
 function noc_tiles(skip){const L=SECTIONS.filter(s=>s.group==="NOC"&&s.id!==skip);const g0=L.filter(s=>!s.sub);return (g0.length?`<div class="tiles">${g0.map(tileBtn).join("")}</div>`:"")+NOC_SUBS.map(n=>`<h4 class="subh" style="--c:${SUB_COLOR[n]}"><span class="ic">${ic(SUB_ICON[n],14)}</span>${n}</h4><div class="tiles">${L.filter(s=>s.sub===n).map(tileBtn).join("")}</div>`).join("")}
 function summary(id){const n=(c,f)=>data[c].filter(f||(()=>1)).length;switch(id){
   case"schedule":return "Weekly and monthly duty roster";case"org":return n("staff",s=>s.dept!=="Leadership")+" staff";case"noc":return activeAlarms().length+" active alarms";
-  case"traffic":return n("circuits")+" links";case"alarms":return activeAlarms().length+" active";case"pfe":return n("pfe")+" readings";case"ups":return n("ups")+" readings";case"rectifier":return n("rectifier")+" readings";
+  case"traffic":return n("circuits")+" links";case"alarms":return activeAlarms().length+" active";case"pfe":return n("pfe")+" readings";case"ups":return n("ups")+" readings";case"rectifier":return n("rectifier")+" readings";case"atsmdb":return n("atsmdb")+" readings";
   case"climate":return n("env")+" readings";case"ciena":return n("cienaPorts",p=>p.status==="Active")+" of "+n("cienaPorts")+" active";
   case"routers":case"firewall":case"planet":case"cswitch":{const t=PORTSEC[id].type;return n("devicePorts",p=>p.deviceType===t&&p.status==="Active")+" of "+n("devicePorts",p=>p.deviceType===t)+" active"}
   case"devices":return n("devices")+" devices";case"ips":return n("ips")+" records";case"asn":return n("asns")+" ASNs";case"prefixes":return n("prefixes")+" prefixes";case"routerips":return n("routerIps")+" routers";case"incidents":return n("incidents")+" logged";case"activities":return n("activities",a=>a.status!=="Completed")+" pending";case"manholes":return n("manholes")+" records";
@@ -985,6 +992,23 @@ function rectView(){const rows=[...data.rectifier].sort((a,b)=>String(a.date).lo
   <div class="grid g2" style="margin-top:14px"><div class="card"><h3>Loads</h3>${lineChart(dates.map(fds),[ser("loadA","Rectifier A1",COL[0]),ser("loadA","Rectifier B1",COL[1])],{unit:" A",min:0,title:"Rectifier loads"})}</div>
   <div class="card"><h3>DC volts</h3>${lineChart(dates.map(fds),[ser("dcV","Rectifier A1",COL[0]),ser("dcV","Rectifier B1",COL[1])],{unit:" V",title:"Rectifier DC volts"})}</div></div>
   <h3>Reading record</h3>${table("rectifier","rectifier")}`}
+const ATS_UNITS=["ATS MDB A","ATS MDB B"];
+function atsView(){const rows=[...data.atsmdb].sort((a,b)=>String(a.date).localeCompare(String(b.date))||String(a.shift).localeCompare(String(b.shift)));
+  const lastOf=u=>rows.filter(x=>x.unit===u).pop(),dates=[...new Set(rows.map(x=>x.date))].slice(-31),COL=["#0D9488","#7C3AED"];
+  const av3=(x,k)=>avg([1,2,3].map(i=>num(x[k+i])));
+  const ser=(k,u,col)=>({name:u,color:col,values:dates.map(d=>{const x=rows.filter(q=>q.date===d&&q.unit===u&&av3(q,k)!=null).pop();return x?Math.round(av3(x,k)*10)/10:null})});
+  const stats=ATS_UNITS.map((u,i)=>{const l=lastOf(u);return stat(u+" frequency",l&&num(l.hz)!=null?num(l.hz)+" Hz":"—",l?fd(l.date)+(l.shift?", "+esc(l.shift):""):"No reading yet",COL[i])}).join("");
+  const paper=(u,i)=>{const l=lastOf(u),c=v=>v==null||v===""?"–":esc(v),vc=v=>{const n=num(v);return n!=null&&(n<380||n>415)?`<span style="color:var(--bad);font-weight:700" title="Outside 380 to 415 V">${esc(v)}</span>`:c(v)};
+    return `<div class="card upspaper" style="--pc:${COL[i]}"><div class="uphead"><b>ATS controller ${u.replace("ATS ","")}</b><span class="hint">${l?"Latest: "+fd(l.date)+(l.shift?" · "+esc(l.shift):"")+(l.recordedBy?" · signed by "+esc(l.recordedBy):""):"No reading yet"}</span><button class="btn ghost sm" data-addats="${u}">+ Reading</button></div>
+    ${l?`<table class="ptab"><thead><tr><th>Description</th><th>Amper (A)</th><th>Voltage (V)<span class="hint" style="display:block;text-transform:none;letter-spacing:0">380 to 415</span></th><th>Hertz (Hz)</th></tr></thead><tbody>
+     ${[1,2,3].map(j=>`<tr><td>L${j}</td><td class="mono">${c(l["a"+j])}</td><td class="mono">${vc(l["v"+j])}</td><td></td></tr>`).join("")}
+     <tr><td><b>Frequency</b></td><td></td><td></td><td class="mono">${c(l.hz)}</td></tr></tbody></table>`:`<div class="empty">Use “+ Reading” to record the first sheet for ${u}.</div>`}</div>`};
+  return head("ATS MDB readings","The ATS controller MDB A and MDB B check sheet: amper and voltage on the three phases (normal voltage 380 to 415 V) and the frequency. Sign each sheet with your name.")+
+  `<div class="grid g4">${stats}${stat("Readings recorded",rows.length,rows.filter(x=>x.status&&x.status!=="Normal").length+" with warning or alarm")}${stat("Units",ATS_UNITS.length,"ATS MDB A and ATS MDB B")}</div>
+  <div class="grid g2" style="margin-top:14px">${ATS_UNITS.map(paper).join("")}</div>
+  <div class="grid g2" style="margin-top:14px"><div class="card"><h3>Amper, average of 3 phases</h3>${lineChart(dates.map(fds),[ser("a","ATS MDB A",COL[0]),ser("a","ATS MDB B",COL[1])],{unit:" A",min:0,title:"ATS amper"})}</div>
+  <div class="card"><h3>Voltage, average of 3 phases</h3>${lineChart(dates.map(fds),[ser("v","ATS MDB A",COL[0]),ser("v","ATS MDB B",COL[1])],{unit:" V",title:"ATS voltage"})}</div></div>
+  <h3>Reading record</h3>${table("atsmdb","atsmdb")}`}
 function pfeView(){const rows=[...data.pfe].sort((a,b)=>String(a.date).localeCompare(String(b.date))),dates=[...new Set(rows.map(r=>r.date))].slice(-31);
   const lastOf=c=>rows.filter(r=>r.converter===c&&(num(r.voltage)!=null||num(r.current)!=null)).pop();
   const card=(c,i)=>{const l=lastOf(c);return stat(c,l&&num(l.voltage)!=null?num(l.voltage)+" V":"—",l?(num(l.current)!=null?num(l.current)+" mA · ":"")+fd(l.date):"No reading yet",i?"var(--info)":"var(--warn)")};
@@ -1095,6 +1119,7 @@ const VIEWS={
  prHum(){return envView("PR","hum")},prTemp(){return envView("PR","temp")},dhHum(){return envView("DH","hum")},dhTemp(){return envView("DH","temp")},
  ups(){return upsView()},
  rectifier(){return rectView()},
+ atsmdb(){return atsView()},
  ciena(){const P=data.cienaPorts,c=s=>P.filter(p=>p.status===s).length;
   const plate=(slot,link)=>{let cells="";for(let n=29;n<=44;n++){const p=P.find(x=>String(x.slot)===slot&&+x.port===n);const cls=p&&p.status==="Active"?"up":p&&p.status==="Not active"?"down":"";
     cells+=`<button class="port ${cls}" ${p?`data-edit="cienaPorts" data-id="${p.id}"`:`data-addp="${slot}:${n}"`} title="6-${slot}-${n}${p&&p.circuit?" · "+esc(p.circuit):""}"><span class="led"></span>${n}<small>${p&&p.circuit?esc(p.circuit):p?esc(p.status):"add"}</small></button>`}
@@ -1400,7 +1425,8 @@ async function submitForm(){const {col,id,preset,fields,rec}=formCtx;const out={
   if(col==="activities")delete out.assignee;
   if(col==="pfe"&&out.date&&(out.date!==rec.date||out.converter!==rec.converter)){const dup=data.pfe.find(r=>r.date===out.date&&r.converter===out.converter&&r.id!==id);if(dup){const e=$("formErr");e.textContent="A reading for "+out.converter+" on "+fd(out.date)+" already exists. Close this window and use Edit on that row instead.";e.hidden=false;return}}
   if(col==="pfe")delete out.shift;
-if(col==="rectifier"&&(out.date!==rec.date||out.shift!==rec.shift||out.unit!==rec.unit)){const dup=data.rectifier.find(r=>r.date===out.date&&r.shift===out.shift&&r.unit===out.unit&&r.id!==id);if(dup){const e=$("formErr");e.textContent=out.unit+" already has a "+out.shift+" reading for "+fd(out.date)+". Close this window and use Edit on that row instead.";e.hidden=false;return}}
+if(col==="atsmdb"&&(out.date!==rec.date||out.shift!==rec.shift||out.unit!==rec.unit)){const dup=data.atsmdb.find(r=>r.date===out.date&&r.shift===out.shift&&r.unit===out.unit&&r.id!==id);if(dup){const e=$("formErr");e.textContent=out.unit+" already has a "+out.shift+" reading for "+fd(out.date)+". Close this window and use Edit on that row instead.";e.hidden=false;return}}
+  if(col==="rectifier"&&(out.date!==rec.date||out.shift!==rec.shift||out.unit!==rec.unit)){const dup=data.rectifier.find(r=>r.date===out.date&&r.shift===out.shift&&r.unit===out.unit&&r.id!==id);if(dup){const e=$("formErr");e.textContent=out.unit+" already has a "+out.shift+" reading for "+fd(out.date)+". Close this window and use Edit on that row instead.";e.hidden=false;return}}
   if(col==="ups"&&(out.date!==rec.date||out.shift!==rec.shift||out.unit!==rec.unit)){const dup=data.ups.find(r=>r.date===out.date&&r.shift===out.shift&&r.unit===out.unit&&r.id!==id);if(dup){const e=$("formErr");e.textContent=out.unit+" already has a "+out.shift+" reading for "+fd(out.date)+". Close this window and use Edit on that row instead.";e.hidden=false;return}}
   if(col==="tasks"&&out.status==="Done"&&!out.completed)out.completed=todayIso();
   if(col==="problems"&&out.status==="Fixed"&&!out.fixedDate)out.fixedDate=todayIso();
@@ -1420,7 +1446,7 @@ document.querySelector(".theme").addEventListener("click",e=>{const b=e.target.c
 /* ---------- events ---------- */
 document.addEventListener("click",async e=>{
   const chip=e.target.closest("#modal .chip[data-chip]");if(chip){chip.classList.toggle("on");chip.setAttribute("aria-pressed",String(chip.classList.contains("on")));return}
-  const t=e.target.closest("[data-grp],[data-sub],[data-goto],[data-add],[data-addc],[data-addp],[data-edit],[data-del],[data-csv],[data-close],[data-car],[data-cdot],[data-env],[data-tdept],[data-addups],[data-addrect],[data-glmode],[data-glnav],[data-trmode],[data-trnav],[data-rmode],[data-rnav],[data-rfill],[data-qty],[data-area],[data-quick],[data-gs],#burger,#backBtn,#scrim,#doDel");
+  const t=e.target.closest("[data-grp],[data-sub],[data-goto],[data-add],[data-addc],[data-addp],[data-edit],[data-del],[data-csv],[data-close],[data-car],[data-cdot],[data-env],[data-tdept],[data-addups],[data-addrect],[data-addats],[data-glmode],[data-glnav],[data-trmode],[data-trnav],[data-rmode],[data-rnav],[data-rfill],[data-qty],[data-area],[data-quick],[data-gs],#burger,#backBtn,#scrim,#doDel");
   if(!t){if(e.target===$("backdrop"))closeModal();return}
   if(t.id==="burger"){$("side").classList.add("open");$("scrim").hidden=false}
   else if(t.id==="backBtn"){goBack()}
@@ -1441,6 +1467,7 @@ document.addEventListener("click",async e=>{
     if(n===0)glAnchor=null;else{const cur=glRange().days[0];glAnchor=iso(glMode==="day"?addDays(cur,n):glMode==="week"?addDays(cur,7*n):new Date(cur.getFullYear(),cur.getMonth()+n,1))}render()}
   else if(t.dataset.addups)openForm("ups",null,{unit:t.dataset.addups});
   else if(t.dataset.addrect)openForm("rectifier",null,{unit:t.dataset.addrect});
+  else if(t.dataset.addats)openForm("atsmdb",null,{unit:t.dataset.addats});
   else if(t.dataset.rmode){rosterMode=t.dataset.rmode;render()}
   else if(t.dataset.rnav!==undefined){const n=+t.dataset.rnav,b=rosterAnchor?parseD(rosterAnchor):today();rosterAnchor=n===0?null:iso(rosterMode==="week"?addDays(b,7*n):new Date(b.getFullYear(),b.getMonth()+n,1));render()}
   else if(t.dataset.rfill){t.disabled=true;await rosterFill();render()}
