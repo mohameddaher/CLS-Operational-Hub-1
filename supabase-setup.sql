@@ -1,4 +1,6 @@
 -- CLS Operations Hub: run this once in Supabase -> SQL Editor -> New query -> Run.
+-- WARNING: if you have already run supabase-roles.sql, do NOT run this file again. It replaces the role
+-- rules with open rules that let every signed-in user see everything.
 -- One table holds every record. "collection" is the section name (staff, fuel, alarms, ...).
 
 create table if not exists public.records (

@@ -8,6 +8,7 @@
   var TABLE = "records";
   var configured = !!(URL_ && KEY && !/YOUR[-_]/i.test(URL_ + KEY) && window.supabase && window.supabase.createClient);
   var sb = null;
+  window.CLS_AUTH_REQUIRED = configured; // the app waits for the role before showing anything
   var listeners = {}; // collection name -> array of refresh functions
 
   function mapErr(e) {
@@ -123,6 +124,9 @@
     var foot = lbl.parentNode;
     foot.style.flexWrap = "wrap";
     lbl.style.minWidth = "0";
+    var who = mk("div", "flex:0 0 100%;font-size:12px;opacity:.85;overflow:hidden;text-overflow:ellipsis;white-space:nowrap", (window.CLS_EMAIL || "Signed in") + " · " + ({ admin: "Admin", noc: "NOC", none: "No access yet" }[window.CLS_ROLE] || "Admin"));
+    who.id = "whoAmI"; who.title = who.textContent;
+    foot.appendChild(who);
     var base = "rgba(255,255,255,.06)", hover = "rgba(255,255,255,.14)";
     var b = mk("button", "flex:0 0 100%;display:flex;align-items:center;justify-content:center;gap:7px;margin-top:6px;white-space:nowrap;border:1px solid rgba(255,255,255,.18);background:" + base + ";color:inherit;border-radius:9px;padding:7px 10px;font:inherit;font-size:13px;font-weight:600;cursor:pointer");
     b.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg><span>Sign out</span>';
@@ -131,6 +135,20 @@
     b.addEventListener("mouseleave", function () { b.style.background = base; });
     b.addEventListener("click", async function () { await sb.auth.signOut(); location.reload(); });
     foot.appendChild(b);
+  }
+
+  // Who is signed in and what may they open? The database is the real guard (see supabase-roles.sql);
+  // this only decides what the app shows. If the script has not been run yet, everyone stays Admin as before.
+  async function loadRole() {
+    var role = "none";
+    try {
+      var r = await sb.rpc("my_role");
+      if (r.error) role = (r.error.code === "PGRST202" || r.status === 404) ? "admin" : "none";
+      else role = r.data ? String(r.data).toLowerCase() : "none";
+    } catch (e) { role = "none"; }
+    if (role !== "admin" && role !== "noc") role = "none";
+    window.CLS_ROLE = role;
+    try { var u = await sb.auth.getSession(); window.CLS_EMAIL = (u.data && u.data.session && u.data.session.user.email) || ""; } catch (e) { window.CLS_EMAIL = ""; }
   }
 
   var dbPromise = null;
@@ -143,6 +161,7 @@
     var s = await sb.auth.getSession();
     if (!s.data || !s.data.session) await showLogin();
     sb.auth.onAuthStateChange(function (ev) { if (ev === "SIGNED_OUT") location.reload(); });
+    await loadRole();
     addSignOut();
     startRealtime();
     return { collection: collection };

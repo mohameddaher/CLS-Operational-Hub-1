@@ -63,3 +63,29 @@ Set up once:
 5. **Test**: open `https://YOUR-SITE/api/report?type=weekly&secret=YOUR_CRON_SECRET&preview=1` to see the report, and without `&preview=1` to email it now.
 
 Until you verify a domain in Resend, mail can only be sent to the email you signed up to Resend with.
+
+## Who can see what (Admin and NOC)
+
+There are two kinds of login:
+
+| Access | What the person sees |
+|---|---|
+| **Admin** | Everything, plus the **Users & access** page where logins are managed |
+| **NOC** | Only the NOC module (alarms, link throughput, power and environment, Ethernet items). They can also read the staff list and roster, so the "Sign by your name" lists work, but cannot change them |
+| *(no row)* | Can sign in but sees a "No access yet" message and no data |
+
+The rules are enforced in the Supabase database, not only in the menu, so a NOC login cannot fetch generator, security or shared data even by other means.
+
+**One-time setup**
+
+1. In Supabase open **SQL Editor, New query**, paste the whole of `supabase-roles.sql` and **Run**.
+2. Everyone who already has a login becomes **Admin**, so nobody is locked out.
+3. Open the hub, go to **Users & access** (under "Shared by all teams") and change each NOC person to **NOC**.
+
+**Adding a new NOC user**
+
+1. Supabase, **Authentication, Users, Add user**: enter email and password and tick **Auto Confirm User**.
+2. In the hub, **Users & access, + Add user access**: same email, access **NOC**.
+3. Send them the site link, email and password.
+
+Do not run `supabase-setup.sql` again after this: it would reopen all data to every user. An admin cannot remove or demote their own row, so there is always at least one administrator.
