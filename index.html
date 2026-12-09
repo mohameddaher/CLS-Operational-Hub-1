@@ -1458,7 +1458,9 @@ function openForm(col,rec,preset){const S=SCHEMAS[col],fields=S.fields,isNew=!re
    <footer><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn" type="submit">Save</button></footer></form>`;
   foldForm(isNew);
   $("backdrop").hidden=false;const first=$("modal").querySelector("input,select,textarea");if(first)first.focus()}
+const PFE_V={"Converter 1":355,"Converter 2":311};
 function foldForm(shut){const form=$("modal").querySelector(".form");if(!form)return;
+  const cv=$("f-converter");if(cv&&formCtx&&formCtx.col==="pfe"&&!formCtx.id){cv.dataset.prev=cv.value;cv.addEventListener("change",()=>{const v=$("f-voltage"),a=cv.dataset.prev,b=cv.value;if(v&&(v.value===""||+v.value===PFE_V[a]))v.value=PFE_V[b]??"";cv.dataset.prev=b})}
   form.querySelectorAll(".fhead[data-fold]").forEach(h=>{const items=[];let n=h.nextElementSibling;while(n&&!(n.classList.contains("fhead")&&!n.classList.contains("sub"))){items.push(n);n=n.nextElementSibling}
     const set=c=>{h.classList.toggle("shut",c);h.setAttribute("aria-expanded",!c);items.forEach(x=>x.classList.toggle("fold-hide",c))};
     set(shut);h.addEventListener("click",()=>set(!h.classList.contains("shut")));h.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();h.click()}})});
