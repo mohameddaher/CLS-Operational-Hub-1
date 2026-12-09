@@ -363,6 +363,9 @@ svg.gbars rect{transition:filter .15s}svg.gbars rect:hover{filter:brightness(1.1
 .upspaper{--accent:var(--pc);padding:0;overflow:hidden}.uphead{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 16px;border-bottom:1px solid var(--line)}.uphead b{font-size:17px;color:var(--pc)}.uphead .btn{margin-left:auto}
 .ptab{width:100%;min-width:0;font-size:13.5px}.ptab th{text-align:center}.ptab td{padding:7px 12px}.ptab td.mono{text-align:center}
 .ptab tr.sec td{background:color-mix(in srgb,var(--pc) 78%,#000);color:#fff;font-size:11px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;padding:5px 12px;border:0}
+.ptab tr.sec{cursor:pointer;user-select:none}.ptab tr.sec td{position:relative;padding-right:34px}
+.ptab tr.sec td:last-child .chev{position:absolute;right:12px;top:50%;margin-top:-7px;transition:transform .2s}.ptab tr.sec[aria-expanded=false] .chev{transform:rotate(-90deg)}
+.ptab tr.sec:focus-visible td{outline:2px solid #fff;outline-offset:-3px}.ptab tr.shut{display:none}
 .ptab tbody tr:hover td{background:transparent}.ptab tr.sec:hover td{background:color-mix(in srgb,var(--pc) 78%,#000)}
 .form label,.form .lbl{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:600;color:var(--muted);min-width:0}
 .form input,.form select,.form textarea{border:1px solid var(--line);border-radius:10px;padding:9px 11px;background:var(--field);color:var(--ink);font-weight:400;font-size:14.5px;width:100%}
@@ -1390,6 +1393,20 @@ function renderNav(){loadGroups();loadSubs();
   $("sidenav").innerHTML=h}
 function countUp(){if(reduced())return;document.querySelectorAll("#view .stat .v, #view .hs b").forEach(el=>{if(el.children.length)return;const t=el.textContent.trim();if(!/^\d{1,4}$/.test(t))return;const end=+t;if(end<2)return;const t0=performance.now();
   const step=now=>{const k=Math.min(1,(now-t0)/700);el.textContent=Math.round(end*(1-Math.pow(1-k,3)));if(k<1)requestAnimationFrame(step)};requestAnimationFrame(step)})}
+/* check sheets (UPS, Rectifier): each coloured band is a dropdown that opens and closes its rows; the choice is remembered on this device */
+const SHK="cls-sheet-shut";let sheetShut=null;
+function loadShut(){if(sheetShut)return;sheetShut=new Set();try{const a=JSON.parse(localStorage.getItem(SHK)||"[]");if(Array.isArray(a))a.forEach(x=>sheetShut.add(String(x)))}catch(e){}}
+function sheetSections(){loadShut();document.querySelectorAll(".ptab tbody").forEach(tb=>{const unit=((tb.closest(".upspaper")||{}).querySelector?tb.closest(".upspaper").querySelector(".uphead b"):null),u=unit?unit.textContent:"";let cur=null;
+  [...tb.rows].forEach(r=>{if(r.classList.contains("sec")){const key=u+"|"+r.cells[0].textContent.trim();cur=key;r.dataset.key=key;r.tabIndex=0;r.setAttribute("role","button");
+      const shut=sheetShut.has(key);r.setAttribute("aria-expanded",String(!shut));r.title=shut?"Click to open":"Click to close";
+      const last=r.cells[r.cells.length-1];if(!last.querySelector(".chev"))last.insertAdjacentHTML("beforeend",CHEV)}
+    else if(cur){r.dataset.in=cur;r.classList.toggle("shut",sheetShut.has(cur))}})})}
+function toggleSheetSec(r){loadShut();const key=r.dataset.key,shut=!sheetShut.has(key);if(shut)sheetShut.add(key);else sheetShut.delete(key);
+  try{localStorage.setItem(SHK,JSON.stringify([...sheetShut]))}catch(e){}
+  r.setAttribute("aria-expanded",String(!shut));r.title=shut?"Click to open":"Click to close";
+  r.closest("tbody").querySelectorAll("tr").forEach(x=>{if(x.dataset.in===key)x.classList.toggle("shut",shut)})}
+document.addEventListener("click",e=>{const r=e.target.closest(".ptab tr.sec");if(r)toggleSheetSec(r)});
+document.addEventListener("keydown",e=>{if((e.key==="Enter"||e.key===" ")&&e.target.matches&&e.target.matches(".ptab tr.sec")){e.preventDefault();toggleSheetSec(e.target)}});
 function gateView(){dirty=false;$("sidenav").innerHTML="";$("crumbGrp").textContent="";$("crumbTtl").textContent=ROLE==="pending"?"Loading":"No access yet";$("backBtn").hidden=true;
   $("view").innerHTML=ROLE==="pending"?`<div class="card" style="margin-top:20px"><div class="empty">Loading your access…</div></div>`:`<div class="card" style="margin-top:20px;max-width:560px"><h3 style="margin-top:0">No access yet</h3><p class="sub">You are signed in${window.CLS_EMAIL?" as <b>"+esc(window.CLS_EMAIL)+"</b>":""}, but an administrator has not given this account access to the hub. Ask the administrator to add your email under <b>Users &amp; access</b>, then sign in again.</p></div>`}
 function render(quiet){if(ROLE==="pending"||ROLE==="none"){gateView();return}
@@ -1398,7 +1415,7 @@ function render(quiet){if(ROLE==="pending"||ROLE==="none"){gateView();return}
   const f=document.activeElement,fid=f&&f.dataset&&f.dataset.search?f.id:null,pos=fid?f.selectionStart:0;
   renderNav();$("crumbGrp").textContent=s.group==="Shared"?"Shared by all teams":s.group;$("crumbTtl").textContent=s.label;
   const bb=$("backBtn"),bt="Back to "+SEC[navStack.length?navStack[navStack.length-1]:HOME()].label;bb.hidden=active===HOME();bb.title=bt;bb.setAttribute("aria-label",bt);
-  Object.keys(CTX).forEach(k=>delete CTX[k]);const v=$("view");v.innerHTML=VIEWS[active]();
+  Object.keys(CTX).forEach(k=>delete CTX[k]);const v=$("view");v.innerHTML=VIEWS[active]();sheetSections();
   if(lastActive!==active){v.style.animation="none";void v.offsetWidth;v.style.animation="";countUp()}lastActive=active;
   Object.keys(CTX).forEach(k=>{const c=$("cnt-"+k);if(c)c.textContent=rowsFor(k).length+" records"});
   if(active==="overview")carBind();else clearTimeout(car.timer);
