@@ -510,8 +510,8 @@ const SEC=Object.fromEntries(SECTIONS.map(s=>[s.id,s]));
    admin = everything; noc = only the NOC module; none = signed in but not given access yet.
    The database enforces the same rules (supabase-roles.sql); this decides what the app shows. */
 let ROLE=window.CLS_AUTH_REQUIRED?"pending":"admin";
-const NOC_COLS=["circuits","traffic","alarms","pfe","env","ups","rectifier","atsmdb","cienaPorts","devicePorts","vlans","devices","ips","asns","prefixes","routerIps","incidents","manholes"],NOC_READ=["staff","roster"];
-const canSee=s=>ROLE==="admin"||(ROLE==="noc"&&s.group==="NOC");
+const NOC_COLS=["circuits","traffic","alarms","pfe","env","ups","rectifier","atsmdb","cienaPorts","devicePorts","vlans","devices","ips","asns","prefixes","routerIps","incidents","manholes","genLoad","fuel","filterChanges","filterOrders"],NOC_READ=["staff","roster"];
+const canSee=s=>ROLE==="admin"||(ROLE==="noc"&&(s.group==="NOC"||s.group==="Generator"));
 const colAllowed=c=>ROLE==="admin"||(ROLE==="noc"&&(NOC_COLS.includes(c)||NOC_READ.includes(c)));
 const HOME=()=>ROLE==="noc"?"noc":"overview";
 

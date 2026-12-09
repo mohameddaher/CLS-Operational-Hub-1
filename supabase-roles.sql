@@ -3,7 +3,7 @@
 --
 --   Admin : sees and edits everything and manages who can sign in.
 --   NOC   : sees and edits ONLY the NOC module (alarms, link throughput, power and environment,
---           Ethernet items). NOC users can also READ the staff list and the roster, because the
+--           Ethernet items) and the Generator module (load, fuel and tanks, filters). NOC users can also READ the staff list and the roster, because the
 --           NOC forms ask "Sign by your name", but they cannot change them.
 --   A login with no row in Users & access can sign in but sees nothing.
 --
@@ -26,7 +26,8 @@ grant execute on function public.my_role() to authenticated;
 create or replace function public.noc_collection(c text) returns boolean
 language sql immutable as $$
   select c = any (array['circuits','traffic','alarms','pfe','env','ups','rectifier','atsmdb',
-    'cienaPorts','devicePorts','vlans','devices','ips','asns','prefixes','routerIps','incidents','manholes'])
+    'cienaPorts','devicePorts','vlans','devices','ips','asns','prefixes','routerIps','incidents','manholes',
+    'genLoad','fuel','filterChanges','filterOrders'])
 $$;
 create or replace function public.noc_readonly(c text) returns boolean
 language sql immutable as $$ select c = any (array['staff','roster']) $$;

@@ -71,10 +71,10 @@ There are two kinds of login:
 | Access | What the person sees |
 |---|---|
 | **Admin** | Everything, plus the **Users & access** page where logins are managed |
-| **NOC** | Only the NOC module (alarms, link throughput, power and environment, Ethernet items). They can also read the staff list and roster, so the "Sign by your name" lists work, but cannot change them |
+| **NOC** | The NOC module (alarms, link throughput, power and environment, Ethernet items) and the Generator module (load, fuel and tanks, filters), view and edit. They can also read the staff list and roster, so the "Sign by your name" lists work, but cannot change them |
 | *(no row)* | Can sign in but sees a "No access yet" message and no data |
 
-The rules are enforced in the Supabase database, not only in the menu, so a NOC login cannot fetch generator, security or shared data even by other means.
+The rules are enforced in the Supabase database, not only in the menu, so a NOC login cannot fetch security or shared data even by other means.
 
 **One-time setup**
 
@@ -87,5 +87,7 @@ The rules are enforced in the Supabase database, not only in the menu, so a NOC 
 1. Supabase, **Authentication, Users, Add user**: enter email and password and tick **Auto Confirm User**.
 2. In the hub, **Users & access, + Add user access**: same email, access **NOC**.
 3. Send them the site link, email and password.
+
+If you ran `supabase-roles.sql` before the Generator module was opened to NOC, run `supabase-roles-add-generator.sql` once in the SQL Editor to update the database rule.
 
 Do not run `supabase-setup.sql` again after this: it would reopen all data to every user. An admin cannot remove or demote their own row, so there is always at least one administrator.
